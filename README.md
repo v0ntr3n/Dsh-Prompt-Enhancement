@@ -97,9 +97,6 @@ A：宿主未暴露 `prompt-enhance` 命名空间。按「安装」第 2 步把 
 A：那是离线兜底路径的提示（LLM 引擎不可用时自动启用），表示本次使用本地模板完成了增强，
 原始输入不受影响，可点「重新增强」重试。
 
-**Q：发布到 GitHub 应该提交哪些文件？**  
-A：仅本目录内容（`cordis.patch.yml`、`lib/`、`package.json`、`README.md`、`LICENSE`、`.gitignore`）。
-不要提交 `node_modules`、锁文件、调试脚本与截图。
 
 ## 模型体验
 
