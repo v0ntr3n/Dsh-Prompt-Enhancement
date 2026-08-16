@@ -1,4 +1,4 @@
-# dsh-prompt-enhance
+# dsh-prompt-enhancement
 
 [English](#english) · 一个独立的 dsh Web GUI 插件：在输入框旁提供「提示词增强」按钮，
 结合 GitHub 提示词工程开源模板优化当前输入，并在「设置」中提供独立的开关。
