@@ -65,7 +65,7 @@ LICENSE               MIT
 - 宿主侧（Node / ESM）：`@deepseek-ai/dsh-settings`（设置命名空间）、`@deepseek-ai/dsh-llm`（直连模型流式调用 + BlockAssembler）、
   `schemastery`（配置校验）；服务注入：`systemPrompt` / `webServer` / `llm` / `agentDefaultModel`。
 - 浏览器侧：官方 client 槽位系统（`conversation.input.right`、`settings.section`），React（peer `react@^18.2`，
-  由 shell 注入），运行时 `@deepseek-ai/dsh-client-runtime` / `@deepseek-ai/dsh-client-ui-settings`。
+  由 shell 注入），服务依赖：`slots`（由 `dsh-client-runtime` 提供）、`settingsScope`（由 `dsh-client-ui-settings` 提供）、`locale`（由 `dsh-client-locale` 提供）；独立内联 snapshot store，无外部客户端包依赖。
 - 增强引擎：当前选定的模型（`agentDefaultModel.currentSelection()`，直连 API，temperature 0.7、maxTokens 1200、60s 超时）。
 
 ## 配置方法
