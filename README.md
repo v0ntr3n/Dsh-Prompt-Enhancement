@@ -1,106 +1,94 @@
 # dsh-prompt-enhancement
 
-DeepSeek Harness（DSH）Web GUI 的独立「提示词增强」插件：在输入框底行、模型选择器左侧提供一个按钮，
-点击后用**提示词工程专家框架**把你当前输入的草稿真正改写、补充成更清晰具体的提示词，
-弹窗确认后由你决定是否替换输入框。宿主侧内置直连模型的快速增强接口（秒级），并带本地离线兜底。
+[English](./README.md) | [简体中文](./README.zh-CN.md)
 
-> A standalone dsh web plugin: a Prompt-Enhance button next to the model selector that rewrites and
-> expands the current input draft through a prompt-engineering expert framework, with a confirm dialog,
+A standalone **Prompt Enhancement** plugin for the DeepSeek Harness (DSH) Web GUI: adds an intuitive button at the bottom row of the composer toolbar (immediately to the left of the model selector). Clicking it uses an **expert prompt engineering framework** to rewrite and expand your current draft into a clearer, more effective prompt. A confirmation modal lets you inspect, edit, or replace the input draft. The host side features a fast direct-model completion endpoint (sub-second response) with a robust offline local fallback.
+
+> A standalone DSH web plugin: a Prompt-Enhance button next to the model selector that rewrites and
+> expands the current input draft through a prompt-engineering expert framework, with a confirmation dialog,
 > a fast direct-model engine, an offline fallback, and its own on/off switch in Settings.
 
-## 核心功能
+## Core Features
 
-- **输入框按钮**：注册于官方 `conversation.input.right` 槽位（模型选择器正左侧），与既有输入框逻辑无缝集成，
-  样式使用 shell 的 `--dsw-*` 设计令牌，与相邻控件（权限、模型选择器）字体与高度完全一致。
-- **真实改写（LLM 引擎）**：宿主侧注册回环 HTTP 路由 `/api/prompt-enhance`，用当前选定的模型做一次
-  **直接补全**（无 agent 回路、无工具调用），系统提示词采用 WorkBuddy 同款提示词工程专家框架：
-  明确目标、补充上下文、设定约束与输出格式、语言与输入保持一致、约 800 字以内、只输出增强后的提示词。
-- **离线兜底**：智能体/网络不可用时，回退到本地意图改写引擎（17 类意图：打包发布、翻译、总结、修复、
-  测试、编程、写作、文生图、分析、计划、邮件、设计等），并按需拉取 GitHub 提示词工程资源
-  （f/awesome-chatgpt-prompts 模板库、dair-ai/Prompt-Engineering-Guide、GitHub Search API）用于来源展示；
-  GitHub 亦不可达时使用内置模板。
-- **确认式交互**：增强结果在弹窗中展示（可继续编辑），提供「复制 / 重新增强 / 关闭 / 替换输入框」；
-  「替换输入框」只回填草稿、**绝不自动发送**；「重新增强」始终读取输入框此刻的最新内容。
-- **独立设置版块**：在「设置」导航栏注册独立的「提示词增强」版块，含开启/关闭开关；
-  关闭后按钮与智能体公告即时隐藏，状态持久化于 `settings.yaml`。
-- **自诊断**：插件把「注册了哪些槽位 / 挂载是否成功 / 渲染错误」写入 `prompt-enhance.diagnostics` 设置字段
-  （仅在有异常或每 5 分钟发布一次），便于远程排障。
+- **Composer Toolbar Button**: Registered in the official `conversation.input.right` slot (directly left of the model selector). Seamlessly integrates with the composer, utilizing shell `--dsw-*` design tokens matching surrounding controls (permissions, model selector) in typography and height.
+- **Real LLM Rewriting (Fast Engine)**: Registers a host-side loopback HTTP route `/api/prompt-enhance` that performs a **direct single-turn completion** with the currently active model (no agent loops, no tool calling overhead, sub-second latency). The system prompt adopts the proven prompt-engineering expert framework: clarifies objectives, enriches context, specifies constraints and output formats, strictly matches the input language, keeps length within ~800 characters, and outputs only the enhanced prompt without commentary.
+- **Offline Fallback**: When the model or network is unavailable, automatically falls back to a local intent rewrite engine (covering 17 intent categories: packaging/deployment, translation, summarization, bug fixing, testing, programming, writing, text-to-image, analysis, planning, email, design, etc.). On demand, it fetches community prompt-engineering resources (templates from `f/awesome-chatgpt-prompts`, `dair-ai/Prompt-Engineering-Guide`, and the GitHub Search API) for reference display. If GitHub is also unreachable, built-in offline templates are used seamlessly.
+- **Confirmation-First Interaction**: Enhanced results are displayed in a clean modal where you can continue refining the text. Options include **Copy**, **Re-enhance**, **Close**, and **Replace Draft**. "Replace Draft" safely updates the composer without automatically submitting; "Re-enhance" always reads the latest real-time text from the composer.
+- **Dedicated Settings Section**: Registers an independent "Prompt Enhance" section under Settings with a master toggle switch. Disabling immediately hides the composer button and agent guidance announcement, with state persisted in `settings.yaml`.
+- **Self-Diagnostics**: Automatically records slot registration status, mounting events, and render anomalies into the `prompt-enhance.diagnostics` settings field (only on anomalies or throttled every 5 minutes) for frictionless troubleshooting.
 
-## 安装
+## Installation
 
 ```bash
-# 1. 把本目录链接进 web profile（等价于 pnpm add link:<本目录> 并登记 bundle）
+# 1. Link this directory into the web profile (equivalent to pnpm add link:<this-dir> and bundle registration)
 dsh plugin --profile web add link:$(pwd)
 
-# 2.（一次性）让 Web 设置界面能读写本插件的开关：
-#    在 dsh 安装目录的 @deepseek-ai/dsh-host-apiproxy/lib/index.js 中，
-#    把 "prompt-enhance" 加入 WEB_SETTINGS_NAMESPACES 数组，然后重启 dsh。
-#    不做这一步时开关界面显示不可用，可改为直接编辑
-#    ~/.dsh/settings.yaml 中的 prompt-enhance.enabled: true / false。
+# 2. (One-time) Allow the Web Settings UI to read and write this plugin's settings switch:
+#    In your dsh installation directory, open @deepseek-ai/dsh-host-apiproxy/lib/index.js,
+#    add "prompt-enhance" to the WEB_SETTINGS_NAMESPACES array, then restart dsh.
+#    If skipped, the switch UI will display as unavailable; you can instead edit
+#    ~/.dsh/settings.yaml directly: prompt-enhance.enabled: true / false.
 ```
 
-刷新 Web GUI 后：输入框底行出现「✨ 提示词增强」按钮；「设置」导航栏出现独立「提示词增强」版块。
+After refreshing the Web GUI:
+- A "✨ Prompt Enhance" (✨ 提示词增强) button appears in the composer toolbar.
+- A dedicated "Prompt Enhance" section appears in the Settings navigation sidebar.
 
-## 使用指南
+## Usage Guide
 
-1. 在输入框写下草稿，点击「✨ 提示词增强」按钮；
-2. 弹窗显示「正在分析并增强提示词…」，当前模型直连返回改写后的提示词（秒级）；
-3. 在弹窗里可继续编辑；若期间又改了输入框内容，点「重新增强」用最新内容重跑；
-4. 点「替换输入框」回填草稿（不发送），或「复制」/「关闭」保持原输入不变；
-5. 「设置 → 提示词增强」中的开关可随时停用/启用插件。
+1. Type your initial draft in the composer and click the **✨ Prompt Enhance** button.
+2. The modal displays "Analyzing and enhancing prompt...", and the active model returns the rewritten prompt within seconds.
+3. Review and edit the prompt directly inside the modal. If you modified the composer draft in the background, click **Re-enhance** to re-run with the latest draft.
+4. Click **Replace Draft** to insert the enhanced prompt into the composer (never auto-submits), or click **Copy** / **Close** to leave the draft unchanged.
+5. Toggle the feature on or off at any time under **Settings → Prompt Enhance**.
 
-## 目录结构
+## Directory Structure
 
 ```
-cordis.patch.yml      组合补丁：插入 ui-prompt-enhance 插件行（node 半 + 浏览器半）
-lib/index.js          宿主侧入口：智能体公告、设置命名空间、/api/prompt-enhance 快速 LLM 路由
-lib/client.js         浏览器侧入口（ModuleLoader bundle）：按钮、弹窗、意图改写引擎、设置版块
-package.json          dsh 清单（dsh.bundle.patch / dsh.client 注入）、依赖与 files 白名单
-README.md             本文档
-LICENSE               MIT
+cordis.patch.yml      Patch composition: registers the ui-prompt-enhance row (Node host + browser client)
+lib/index.js          Host entry: agent prompt guidance, settings namespace, /api/prompt-enhance fast LLM route
+lib/client.js         Browser entry (ModuleLoader bundle): toolbar button, modal, local intent engine, settings section
+package.json          DSH manifest (dsh.bundle.patch / dsh.client declaration), dependencies, and files whitelist
+README.md             English documentation
+README.zh-CN.md       Chinese documentation
+LICENSE               MIT License
 ```
 
-## 技术栈与依赖
+## Tech Stack & Architecture
 
-- 宿主侧（Node / ESM）：`@deepseek-ai/dsh-settings`（设置命名空间）、`@deepseek-ai/dsh-llm`（直连模型流式调用 + BlockAssembler）、
-  `schemastery`（配置校验）；服务注入：`systemPrompt` / `webServer` / `llm` / `agentDefaultModel`。
-- 浏览器侧：官方 client 槽位系统（`conversation.input.right`、`settings.section`），React（peer `react@^18.2`，
-  由 shell 注入），服务依赖：`slots`（由 `dsh-client-runtime` 提供）、`settingsScope`（由 `dsh-client-ui-settings` 提供）、`locale`（由 `dsh-client-locale` 提供）；独立内联 snapshot store，无外部客户端包依赖。
-- 增强引擎：当前选定的模型（`agentDefaultModel.currentSelection()`，直连 API，temperature 0.7、maxTokens 1200、60s 超时）。
+- **Host (Node / ESM)**: `@deepseek-ai/dsh-settings` (settings namespace), `@deepseek-ai/dsh-llm` (direct model streaming + BlockAssembler), `schemastery` (config validation). Injected services: `systemPrompt`, `webServer`, `llm`, `agentDefaultModel`.
+- **Browser**: Official client slot system (`conversation.input.right`, `settings.section`), React (peer `react@^18.2`, injected by shell). Service dependencies: `slots` (provided by `dsh-client-runtime`), `settingsScope` (provided by `dsh-client-ui-settings`), `locale` (provided by `dsh-client-locale`). Features an inlined snapshot store with zero external client bundle dependencies.
+- **Enhancement Engine**: Driven by the currently selected model (`agentDefaultModel.currentSelection()`, direct API completion, temperature 0.7, maxTokens 1200, 60s timeout).
 
-## 配置方法
+## Configuration Reference
 
-| 配置项 | 位置 | 说明 |
+| Setting | Location | Description |
 |---|---|---|
-| 开启/关闭 | Web「设置 → 提示词增强」或 `settings.yaml` 的 `prompt-enhance.enabled` | 关闭后按钮与公告即时隐藏 |
-| 诊断记录 | `settings.yaml` 的 `prompt-enhance.diagnostics`（只读） | 记录槽位注册、挂载与渲染错误，用于排障 |
-| 增强模型 | 全局模型选择器 | 路由使用当前默认模型（provider/model/reasoningEffort） |
-| API Key | 走 DSH 自身的模型凭据配置 | 插件不接触、不存储任何密钥 |
+| Enable / Disable | Web UI "Settings → Prompt Enhance" or `settings.yaml` (`prompt-enhance.enabled`) | Immediately hides/shows the toolbar button and agent announcement |
+| Diagnostics | `settings.yaml` (`prompt-enhance.diagnostics`, read-only) | Logs slot registrations, mounting, and render errors for debugging |
+| Enhancement Model | Global Model Selector | Route automatically uses the currently selected default model |
+| API Credentials | Handled by DSH's built-in model credentials | The plugin does not handle or store any API keys |
 
-## 常见问题（FAQ）
+## Frequently Asked Questions (FAQ)
 
-**Q：重启后按钮/设置版块没出现？**  
-A：宿主只在启动时读取插件清单。请完全重启 dsh（出现「服务启动失败」页时点「重试」），并确认
-index 响应带 `cache-control: no-store`（新版 dsh 已内置）；若本机曾修改过 apiproxy 缓存头配置，请核对。
+**Q: The button or settings section does not appear after restarting?**  
+A: The host only discovers plugin manifests during startup. Please completely restart DSH (if the "Service failed to start" page appears, click "Retry"), and ensure index responses include `cache-control: no-store` (built-in on newer DSH versions).
 
-**Q：点了按钮一直提示上一次的结果？**  
-A：弹窗里点「重新增强」即可用输入框当前内容重跑；直接点输入框旁的按钮也始终读取文本框实时内容。
+**Q: Clicking the button always shows the previous result?**  
+A: Click "Re-enhance" inside the modal to re-run enhancement with the composer's current text. Clicking the button from the composer also always reads the live textarea value.
 
-**Q：增强很慢？**  
-A：新版为直连模型单次调用（秒级）。若超过 60 秒会超时并自动回退本地改写，请检查模型网络或更换模型。
+**Q: Enhancement is slow?**  
+A: Enhancement is a direct, single-turn completion (typically seconds). If it exceeds 60 seconds, it will time out and automatically fall back to local intent rewriting. Please check your model network connection or try selecting a different model.
 
-**Q：设置里的开关显示「设置暂不可用」？**  
-A：宿主未暴露 `prompt-enhance` 命名空间。按「安装」第 2 步把 `prompt-enhance` 加入 apiproxy 的
-`WEB_SETTINGS_NAMESPACES`，或直接编辑 `settings.yaml` 的 `prompt-enhance.enabled`。
+**Q: The switch in Settings says "Settings temporarily unavailable"?**  
+A: The host has not exposed the `prompt-enhance` namespace to the web API proxy. Follow step 2 in "Installation" to add `prompt-enhance` to `WEB_SETTINGS_NAMESPACES` in apiproxy, or edit `settings.yaml` directly (`prompt-enhance.enabled: true`).
 
-**Q：为什么有时会出现「GitHub 内容获取失败」提示？**  
-A：那是离线兜底路径的提示（LLM 引擎不可用时自动启用），表示本次使用本地模板完成了增强，
-原始输入不受影响，可点「重新增强」重试。
+**Q: Why does a "Failed to fetch GitHub content" warning appear?**  
+A: This occurs only on the offline fallback path when GitHub cannot be reached. The plugin falls back to built-in templates; your original draft is completely safe, and you can click "Re-enhance" to retry.
 
+## Privacy & Model Experience
 
-## 模型体验
-
-宿主侧仅在启用时注入一小段插件公告；浏览器侧数据流不进入模型请求（增强调用为独立的一次性补全）。
+When enabled, the host injects a brief guidance section into the system prompt to announce plugin capabilities to the assistant. Browser draft enhancement requests are performed through an isolated one-off completion and never pollute conversational chat history.
 
 ## License
 
