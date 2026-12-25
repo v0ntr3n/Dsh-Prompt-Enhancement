@@ -4,6 +4,9 @@
   "description": "Standalone dsh web plugin: an input-area \"Prompt Enhance\" button that improves the current draft with GitHub prompt-engineering templates and fills it back after confirmation, with its own on/off switch in Settings.",
   "type": "module",
   "main": "lib/index.js",
+  "scripts": {
+    "test": "node --test"
+  },
   "exports": {
     ".": {
       "default": "./lib/index.js"
